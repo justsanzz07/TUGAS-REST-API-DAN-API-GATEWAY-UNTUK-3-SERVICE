@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swagger UI - E-Commerce Microservices OpenAPI 3.0</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+  <style>
+    body { margin: 0; background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .topbar-custom {
+      background: #0f172a; color: #fff; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .topbar-custom h1 { font-size: 16px; margin: 0; font-weight: 600; }
+    .topbar-custom select {
+      padding: 6px 12px; border-radius: 6px; border: 1px solid #334155;
+      background: #1e293b; color: #fff; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar-custom">
+    <h1>OpenAPI 3.0 Documentation — E-Commerce 3 Microservices</h1>
+    <div>
+      <label for="specSelect" style="font-size:13px;margin-right:8px;">Pilih Service:</label>
+      <select id="specSelect">
+        <option value="./openapi-katalog.yaml">1. Service Katalog Produk</option>
+        <option value="./openapi-pesanan.yaml">2. Service Pesanan (JWT)</option>
+        <option value="./openapi-pembayaran.yaml">3. Service Pembayaran (JWT)</option>
+      </select>
+    </div>
+  </div>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    function loadSpec(url) {
+      SwaggerUIBundle({
+        url: url,
+        dom_id: '#swagger-ui',
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
+        layout: 'BaseLayout'
+      });
+    }
+    const select = document.getElementById('specSelect');
+    select.addEventListener('change', (e) => loadSpec(e.target.value));
+    loadSpec(select.value);
+  </script>
+</body>
+</html>

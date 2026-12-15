@@ -1,0 +1,9 @@
+.env
+vendor/
+api-gateway/logs/*.log
+api-gateway/logs/*.json
+*.log
+.DS_Store
+Thumbs.db
+documentation/laporan-proyek.md
+documentation/laporan-proyek.html

@@ -1,0 +1,240 @@
+openapi: 3.0.3
+info:
+  title: Service Pesanan API
+  description: Dokumentasi OpenAPI 3.0 untuk Service Pesanan (dilindungi JWT HS256) melalui API Gateway.
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8000
+    description: API Gateway (Single Entry Point)
+tags:
+  - name: Pesanan
+    description: Manajemen pesanan pelanggan dan validasi produk ke Service Katalog Produk
+paths:
+  /api/pesanan:
+    get:
+      tags: [Pesanan]
+      summary: Menampilkan seluruh pesanan
+      responses:
+        '200':
+          description: Daftar pesanan berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListResponse'
+    post:
+      tags: [Pesanan]
+      summary: Membuat pesanan baru (validasi produk ke Service Katalog Produk)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequest'
+            example:
+              customer_name: Andi Wijaya
+              customer_email: andi@example.com
+              items:
+                - product_id: 1
+                  quantity: 1
+                - product_id: 2
+                  quantity: 2
+      responses:
+        '201':
+          description: Pesanan berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSingleResponse'
+        '400':
+          description: Request body tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT tidak tersedia, tidak valid, atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validasi input atau produk gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/pesanan/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID unik pesanan
+    get:
+      tags: [Pesanan]
+      summary: Menampilkan detail pesanan beserta item
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Detail pesanan berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSingleResponse'
+        '401':
+          description: Token JWT tidak tersedia, tidak valid, atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Pesanan]
+      summary: Menghapus pesanan
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Pesanan berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessMessageResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/pesanan/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    put:
+      tags: [Pesanan]
+      summary: Memperbarui status pesanan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, paid, processing, shipped, completed, cancelled]
+            example:
+              status: processing
+      responses:
+        '200':
+          description: Status pesanan berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSingleResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    OrderItem:
+      type: object
+      properties:
+        id: { type: integer }
+        order_id: { type: integer }
+        product_id: { type: integer }
+        product_name: { type: string }
+        unit_price: { type: string }
+        quantity: { type: integer }
+        subtotal: { type: string }
+    Order:
+      type: object
+      properties:
+        id: { type: integer }
+        order_code: { type: string }
+        customer_name: { type: string }
+        customer_email: { type: string }
+        total_amount: { type: string }
+        status: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OrderItem' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    OrderCreateRequest:
+      type: object
+      required: [customer_name, customer_email, items]
+      properties:
+        customer_name: { type: string }
+        customer_email: { type: string, format: email }
+        items:
+          type: array
+          items:
+            type: object
+            required: [product_id, quantity]
+            properties:
+              product_id: { type: integer }
+              quantity: { type: integer }
+    OrderListResponse:
+      type: object
+      properties:
+        status: { type: string }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Order' }
+        trace_id: { type: string }
+    OrderSingleResponse:
+      type: object
+      properties:
+        status: { type: string }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Order' }
+        trace_id: { type: string }
+    SuccessMessageResponse:
+      type: object
+      properties:
+        status: { type: string }
+        message: { type: string }
+        trace_id: { type: string }
+    ErrorResponse:
+      type: object
+      properties:
+        status: { type: string, example: error }
+        message: { type: string }
+        trace_id: { type: string }

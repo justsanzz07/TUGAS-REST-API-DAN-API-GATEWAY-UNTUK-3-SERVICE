@@ -1,0 +1,208 @@
+openapi: 3.0.3
+info:
+  title: Service Pembayaran API
+  description: Dokumentasi OpenAPI 3.0 untuk Service Pembayaran (dilindungi JWT HS256) melalui API Gateway.
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8000
+    description: API Gateway (Single Entry Point)
+tags:
+  - name: Pembayaran
+    description: Manajemen transaksi pembayaran dan validasi pesanan ke Service Pesanan
+paths:
+  /api/pembayaran:
+    get:
+      tags: [Pembayaran]
+      summary: Menampilkan seluruh transaksi pembayaran
+      responses:
+        '200':
+          description: Daftar transaksi pembayaran berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListResponse'
+    post:
+      tags: [Pembayaran]
+      summary: Membuat transaksi pembayaran baru (validasi pesanan ke Service Pesanan)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+            example:
+              order_id: 2
+              payment_method: qris
+      responses:
+        '201':
+          description: Transaksi pembayaran berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSingleResponse'
+        '400':
+          description: Request body tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT tidak tersedia, tidak valid, atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validasi input atau pesanan tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/pembayaran/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID unik pembayaran
+    get:
+      tags: [Pembayaran]
+      summary: Menampilkan detail pembayaran berdasarkan ID
+      responses:
+        '200':
+          description: Detail pembayaran berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSingleResponse'
+        '404':
+          description: Pembayaran tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Pembayaran]
+      summary: Menghapus data pembayaran
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data pembayaran berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessMessageResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pembayaran tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/pembayaran/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    put:
+      tags: [Pembayaran]
+      summary: Memperbarui status pembayaran
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, success, failed, refunded]
+            example:
+              status: success
+      responses:
+        '200':
+          description: Status pembayaran berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSingleResponse'
+        '401':
+          description: Token JWT tidak tersedia, tidak valid, atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pembayaran tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        payment_code: { type: string }
+        order_id: { type: integer }
+        amount: { type: string }
+        payment_method: { type: string, enum: [bank_transfer, e_wallet, credit_card, qris] }
+        status: { type: string, enum: [pending, success, failed, refunded] }
+        paid_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    PaymentCreateRequest:
+      type: object
+      required: [order_id, payment_method]
+      properties:
+        order_id: { type: integer }
+        payment_method: { type: string, enum: [bank_transfer, e_wallet, credit_card, qris] }
+        amount: { type: number, format: float }
+    PaymentListResponse:
+      type: object
+      properties:
+        status: { type: string }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Payment' }
+        trace_id: { type: string }
+    PaymentSingleResponse:
+      type: object
+      properties:
+        status: { type: string }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Payment' }
+        trace_id: { type: string }
+    SuccessMessageResponse:
+      type: object
+      properties:
+        status: { type: string }
+        message: { type: string }
+        trace_id: { type: string }
+    ErrorResponse:
+      type: object
+      properties:
+        status: { type: string, example: error }
+        message: { type: string }
+        trace_id: { type: string }

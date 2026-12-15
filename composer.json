@@ -1,0 +1,12 @@
+{
+    "name": "akademik/ecommerce-microservices",
+    "description": "Proyek Rancangan Kontrak REST API dan API Gateway untuk 3 Service menggunakan PHP Native",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "firebase/php-jwt": "^7.0"
+    },
+    "autoload": {
+        "psr-4": {}
+    }
+}

@@ -1,0 +1,205 @@
+openapi: 3.0.3
+info:
+  title: Service Katalog Produk API
+  description: Dokumentasi OpenAPI 3.0 untuk Service Katalog Produk yang diakses melalui API Gateway.
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8000
+    description: API Gateway (Single Entry Point)
+tags:
+  - name: Katalog Produk
+    description: Manajemen data produk e-commerce
+paths:
+  /api/produk:
+    get:
+      tags: [Katalog Produk]
+      summary: Menampilkan seluruh produk
+      responses:
+        '200':
+          description: Daftar produk berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+              example:
+                status: success
+                message: Daftar produk berhasil diambil
+                data:
+                  - id: 1
+                    sku: PRD-001
+                    name: Laptop ASUS VivoBook 14
+                    description: Laptop ringan Intel Core i5
+                    price: '8500000.00'
+                    stock: 15
+                    created_at: '2026-12-14 10:00:00'
+                    updated_at: '2026-12-14 10:00:00'
+                trace_id: tr-abc123def456
+    post:
+      tags: [Katalog Produk]
+      summary: Menambahkan produk baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+            example:
+              sku: PRD-005
+              name: Headset HyperX Cloud II
+              description: Headset gaming 7.1 surround
+              price: 1150000
+              stock: 25
+      responses:
+        '201':
+          description: Produk berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSingleResponse'
+        '400':
+          description: Request body bukan JSON valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validasi input gagal atau SKU sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/produk/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID unik produk
+    get:
+      tags: [Katalog Produk]
+      summary: Menampilkan detail produk berdasarkan ID
+      responses:
+        '200':
+          description: Detail produk berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSingleResponse'
+        '404':
+          description: Produk tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags: [Katalog Produk]
+      summary: Memperbarui informasi produk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateRequest'
+            example:
+              name: Laptop ASUS VivoBook 14 Pro
+              price: 8750000
+              stock: 12
+      responses:
+        '200':
+          description: Produk berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSingleResponse'
+        '404':
+          description: Produk tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Katalog Produk]
+      summary: Menghapus produk berdasarkan ID
+      responses:
+        '200':
+          description: Produk berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessMessageResponse'
+        '404':
+          description: Produk tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Product:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        sku: { type: string, example: PRD-001 }
+        name: { type: string, example: Laptop ASUS VivoBook 14 }
+        description: { type: string, nullable: true }
+        price: { type: string, example: '8500000.00' }
+        stock: { type: integer, example: 15 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProductCreateRequest:
+      type: object
+      required: [sku, name, price, stock]
+      properties:
+        sku: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, format: float }
+        stock: { type: integer }
+    ProductUpdateRequest:
+      type: object
+      properties:
+        sku: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, format: float }
+        stock: { type: integer }
+    ProductListResponse:
+      type: object
+      properties:
+        status: { type: string, example: success }
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Product' }
+        trace_id: { type: string }
+    ProductSingleResponse:
+      type: object
+      properties:
+        status: { type: string, example: success }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Product' }
+        trace_id: { type: string }
+    SuccessMessageResponse:
+      type: object
+      properties:
+        status: { type: string, example: success }
+        message: { type: string }
+        trace_id: { type: string }
+    ErrorResponse:
+      type: object
+      properties:
+        status: { type: string, example: error }
+        message: { type: string }
+        trace_id: { type: string }
